@@ -63,7 +63,14 @@
     <div style="font-size:12px;opacity:0.9;margin-bottom:6px;">나는 누구인가요? (한 번 누르면 기억해요)</div>
     <div class="who-row" id="whoRow"></div>
   </div>
-
+<div class="card">
+    <h3>📍 가족 최근 위치</h3>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <input id="locMemo" placeholder="예: 출발했어요, 주차장 2층" style="flex:1;padding:8px;font-size:13px;">
+      <button onclick="sendMyLocation()" id="locBtn" style="border:none;background:#0284c7;color:#fff;padding:8px 12px;border-radius:10px;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer;">내 위치 찍기</button>
+    </div>
+    <div id="locList"><div class="empty" style="padding:10px 0;">아직 찍힌 위치가 없습니다.</div></div>
+  </div>
   <div class="card">
     <h3>새 약속 올리기</h3>
     <label>어디 / 뭐 할까요?</label>
@@ -150,6 +157,7 @@
       const res = await fetch(API_URL);
       const data = await res.json();
       renderPlans(data.plans || []);
+      renderLocations(data.locations || []);
     } catch (e) {
       document.getElementById('planList').innerHTML = '<div class="empty">불러오기 실패: API URL을 확인하세요.</div>';
     }
@@ -243,7 +251,67 @@
     if (r.ok) renderPlans(r.data.plans);
     else alert('오류: ' + r.error);
   }
+function renderLocations(locs) {
+    const el = document.getElementById('locList');
+    if (!locs || !locs.length) {
+      el.innerHTML = '<div class="empty" style="padding:10px 0;">아직 찍힌 위치가 없습니다.</div>';
+      return;
+    }
+    el.innerHTML = locs.map(l => {
+      const kakaoUrl = `https://map.kakao.com/link/map/${encodeURIComponent(l.name)},${l.lat},${l.lng}`;
+      const googleUrl = `https://www.google.com/maps?q=${l.lat},${l.lng}`;
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #e7e5e4;font-size:13px;">
+          <div>
+            <b>${esc(l.name)}</b> <span style="color:#78716c;font-size:12px;">(${esc(l.time)})</span>
+            ${l.memo ? `<div style="color:#44403c;margin-top:2px;">- ${esc(l.memo)}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:4px;">
+            <a href="${kakaoUrl}" target="_blank" style="text-decoration:none;background:#fee500;color:#191919;padding:5px 8px;border-radius:8px;font-weight:700;font-size:12px;">카카오맵</a>
+            <a href="${googleUrl}" target="_blank" style="text-decoration:none;background:#e0f2fe;color:#0369a1;padding:5px 8px;border-radius:8px;font-weight:700;font-size:12px;">구글맵</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
+  function sendMyLocation() {
+    if (!navigator.geolocation) {
+      alert('이 기기에서는 위치 기능을 지원하지 않습니다.');
+      return;
+    }
+    const btn = document.getElementById('locBtn');
+    btn.disabled = true; btn.textContent = '찾는 중...';
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'location',
+            name: me,
+            lat: pos.coords.latitude.toFixed(6),
+            lng: pos.coords.longitude.toFixed(6),
+            memo: document.getElementById('locMemo').value.trim()
+          })
+        });
+        const r = await res.json();
+        if (r.ok) {
+          document.getElementById('locMemo').value = '';
+          renderLocations(r.data.locations || []);
+        } else {
+          alert('오류: ' + r.error);
+        }
+      } catch (e) {
+        alert('전송 실패: ' + e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '내 위치 찍기';
+      }
+    }, () => {
+      alert('위치 권한을 허용해 주세요!');
+      btn.disabled = false; btn.textContent = '내 위치 찍기';
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  }
   function esc(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
