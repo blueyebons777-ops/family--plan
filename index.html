@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="가족약속">
+  <title>우리 가족 약속 보드</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+    body { margin: 0; padding: 14px; background: #fff7ed; color: #1c1917; }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    .top { background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .top h1 { margin: 0 0 10px; font-size: 20px; }
+    .who-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .who-btn {
+      flex: 1; min-width: 72px; padding: 8px 6px; border: 1.5px solid rgba(255,255,255,0.6);
+      border-radius: 10px; background: rgba(255,255,255,0.15); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .who-btn.active { background: #fff; color: #c2410c; border-color: #fff; }
+    .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    h3 { margin: 0 0 12px; font-size: 16px; color: #9a3412; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #57534e; margin: 10px 0 4px; }
+    input, textarea {
+      width: 100%; padding: 10px; border: 1px solid #d6d3d1; border-radius: 10px; font-size: 15px; background: #fff;
+    }
+    .row-2 { display: flex; gap: 8px; }
+    .row-2 > div { flex: 1; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 7px 11px; border-radius: 20px; border: 1px solid #d6d3d1;
+      background: #fafaf9; color: #44403c; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .chip.on { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+    .save-btn {
+      width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 12px;
+      background: #ea580c; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .save-btn:disabled { background: #a8a29e; }
+    .plan { border: 1px solid #fed7aa; border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #fffaf5; }
+    .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .plan-title { font-size: 17px; font-weight: 800; color: #1c1917; }
+    .plan-time { font-size: 13px; font-weight: 700; color: #c2410c; white-space: nowrap; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .tag { font-size: 12px; background: #fff; border: 1px solid #fed7aa; padding: 3px 8px; border-radius: 12px; color: #7c2d12; font-weight: 600; }
+    .memo { font-size: 13px; color: #44403c; margin: 6px 0 10px; }
+    .rsvp-list { background: #fff; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 13px; }
+    .rsvp-item { padding: 4px 0; border-bottom: 1px dashed #e7e5e4; }
+    .rsvp-item:last-child { border-bottom: none; }
+    .rsvp-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .act-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .act-go { background: #16a34a; color: #fff; }
+    .act-maybe { background: #eab308; color: #fff; }
+    .act-no { background: #78716c; color: #fff; }
+    .empty { text-align: center; color: #a8a29e; padding: 18px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>👨‍👩‍👧‍👦 우리 가족 약속 보드</h1>
+    <div style="font-size:12px;opacity:0.9;margin-bottom:6px;">나는 누구인가요? (한 번 누르면 기억해요)</div>
+    <div class="who-row" id="whoRow"></div>
+  </div>
+
+  <div class="card">
+    <h3>새 약속 올리기</h3>
+    <label>어디 / 뭐 할까요?</label>
+    <input id="title" placeholder="예: 기흥 A&K">
+
+    <div class="row-2">
+      <div>
+        <label>날짜</label>
+        <input type="date" id="date">
+      </div>
+      <div>
+        <label>시간</label>
+        <input type="time" id="time" value="15:00">
+      </div>
+    </div>
+
+    <label>이동수단</label>
+    <div class="chips" id="transportChips"></div>
+
+    <label>준비물 (여러 개 선택 가능)</label>
+    <div class="chips" id="itemChips"></div>
+    <input id="itemCustom" placeholder="추가 준비물 직접 입력 (예: 텀블러)" style="margin-top:6px;">
+
+    <label>예상 소요시간</label>
+    <div class="chips" id="durationChips"></div>
+
+    <label>한마디 메모</label>
+    <input id="memo" placeholder="예: 오후 3시에 갈 사람!">
+
+    <button class="save-btn" id="createBtn" onclick="createPlan()">약속 올리기</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;">올라온 약속</h3>
+      <button onclick="loadPlans()" style="border:none;background:#ffedd5;color:#9a3412;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer;">새로고침</button>
+    </div>
+    <div id="planList"><div class="empty">불러오는 중...</div></div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxcBVZVjMRZKidTuJ6p-l6HU_ERVep3OTOhmGrqgurslaI4RGvUpeH-rkHgymybzEZwUw/exec';
+  const MEMBERS = ['신예본', '신동관(아빠)', '예정숙(엄마)', '신예은'];
+  const TRANSPORTS = ['아빠 차로 가기', '신예본 차로 가기', '신예은 차로 가기', '각자 이동', '대중교통'];
+  const ITEMS = ['패딩', '주먹밥', '간식', '물', '돗자리'];
+  const DURATIONS = ['1시간', '2시간', '3시간', '반나절', '하루종일'];
+
+  let me = localStorage.getItem('family_me') || MEMBERS[0];
+  let selTransport = TRANSPORTS[1];
+  let selItems = [];
+  let selDuration = DURATIONS[1];
+
+  document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+  function initSelectors() {
+    document.getElementById('whoRow').innerHTML = MEMBERS.map(m =>
+      `<button class="who-btn ${m === me ? 'active' : ''}" onclick="setMe('${m}')">${m}</button>`
+    ).join('');
+
+    document.getElementById('transportChips').innerHTML = TRANSPORTS.map(t =>
+      `<button class="chip ${t === selTransport ? 'on' : ''}" onclick="setTransport('${t}')">${t}</button>`
+    ).join('');
+
+    document.getElementById('itemChips').innerHTML = ITEMS.map(i =>
+      `<button class="chip ${selItems.includes(i) ? 'on' : ''}" onclick="toggleItem('${i}')">${i}</button>`
+    ).join('');
+
+    document.getElementById('durationChips').innerHTML = DURATIONS.map(d =>
+      `<button class="chip ${d === selDuration ? 'on' : ''}" onclick="setDuration('${d}')">${d}</button>`
+    ).join('');
+  }
+
+  function setMe(m) { me = m; localStorage.setItem('family_me', m); initSelectors(); }
+  function setTransport(t) { selTransport = t; initSelectors(); }
+  function setDuration(d) { selDuration = d; initSelectors(); }
+  function toggleItem(i) {
+    selItems = selItems.includes(i) ? selItems.filter(x => x !== i) : [...selItems, i];
+    initSelectors();
+  }
+
+  async function loadPlans() {
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      renderPlans(data.plans || []);
+    } catch (e) {
+      document.getElementById('planList').innerHTML = '<div class="empty">불러오기 실패: API URL을 확인하세요.</div>';
+    }
+  }
+
+  function renderPlans(plans) {
+    const el = document.getElementById('planList');
+    if (!plans.length) {
+      el.innerHTML = '<div class="empty">아직 올라온 약속이 없습니다.</div>';
+      return;
+    }
+    el.innerHTML = plans.map(p => `
+      <div class="plan">
+        <div class="plan-head">
+          <div class="plan-title">${esc(p.title)}</div>
+          <div class="plan-time">${esc(p.date)} ${esc(p.time)}</div>
+        </div>
+        <div class="tags">
+          <span class="tag">올린 사람: ${esc(p.author)}</span>
+          ${p.transport ? `<span class="tag">🚗 ${esc(p.transport)}</span>` : ''}
+          ${p.duration ? `<span class="tag">⏱ ${esc(p.duration)}</span>` : ''}
+          ${p.items ? `<span class="tag">🎒 ${esc(p.items)}</span>` : ''}
+        </div>
+        ${p.memo ? `<div class="memo">💬 ${esc(p.memo)}</div>` : ''}
+        <div class="rsvp-list">
+          ${p.rsvps.length ? p.rsvps.map(r => `
+            <div class="rsvp-item">
+              <b>${esc(r.name)}</b> · <span>${esc(r.status)}</span>
+              ${r.memo ? `<div style="color:#57534e;margin-top:2px;">- ${esc(r.memo)}</div>` : ''}
+            </div>
+          `).join('') : '<div style="color:#a8a29e;">아직 응답한 가족이 없습니다.</div>'}
+        </div>
+        <input id="memo_${p.id}" placeholder="${esc(me)}(으)로 남길 메모 (예: 간식 챙길게!)" style="padding:8px;font-size:13px;">
+        <div class="rsvp-actions">
+          <button class="act-btn act-go" onclick="sendRsvp('${p.id}', '참석')">저도 갈게요!</button>
+          <button class="act-btn act-maybe" onclick="sendRsvp('${p.id}', '미정')">고민중</button>
+          <button class="act-btn act-no" onclick="sendRsvp('${p.id}', '불참')">못가요</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function createPlan() {
+    const title = document.getElementById('title').value.trim();
+    if (!title) { alert('어디로 갈지 입력해 주세요!'); return; }
+    const custom = document.getElementById('itemCustom').value.trim();
+    const allItems = [...selItems, ...(custom ? [custom] : [])].join(', ');
+    const btn = document.getElementById('createBtn');
+    btn.disabled = true; btn.textContent = '올리는 중...';
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'create',
+          title,
+          date: document.getElementById('date').value,
+          time: document.getElementById('time').value,
+          author: me,
+          transport: selTransport,
+          items: allItems,
+          duration: selDuration,
+          memo: document.getElementById('memo').value.trim()
+        })
+      });
+      const r = await res.json();
+      if (r.ok) {
+        document.getElementById('title').value = '';
+        document.getElementById('itemCustom').value = '';
+        document.getElementById('memo').value = '';
+        selItems = [];
+        initSelectors();
+        renderPlans(r.data.plans);
+      } else {
+        alert('오류: ' + r.error);
+      }
+    } finally {
+      btn.disabled = false; btn.textContent = '약속 올리기';
+    }
+  }
+
+  async function sendRsvp(planId, status) {
+    const memoEl = document.getElementById('memo_' + planId);
+    const memo = memoEl ? memoEl.value.trim() : '';
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'rsvp', planId, name: me, status, memo })
+    });
+    const r = await res.json();
+    if (r.ok) renderPlans(r.data.plans);
+    else alert('오류: ' + r.error);
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  initSelectors();
+  loadPlans();
+</script>
+</body>
+</html>
